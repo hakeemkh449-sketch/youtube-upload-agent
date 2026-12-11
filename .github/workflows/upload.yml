@@ -1,0 +1,37 @@
+name: Upload Agent
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+concurrency:
+  group: upload-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -q google-api-python-client google-auth pillow
+      - name: Run agent
+        env:
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from google.oauth2.credentials import Credentials
+          from googleapiclient.discovery import build
+          c = Credentials(None, refresh_token=os.environ["DRIVE_REFRESH_TOKEN"], token_uri="https://oauth2.googleapis.com/token", client_id=os.environ["CLIENT_ID"], client_secret=os.environ["CLIENT_SECRET"])
+          d = build("drive", "v3", credentials=c, cache_discovery=False)
+          f = d.files().list(q="name='upload_agent_main.py' and trashed=false", fields="files(id)").execute()["files"]
+          open("agent.py", "wb").write(d.files().get_media(fileId=f[0]["id"]).execute())
+          PY
+          python agent.py
