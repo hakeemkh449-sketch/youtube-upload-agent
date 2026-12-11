@@ -27,9 +27,11 @@ jobs:
         run: |
           python - <<'PY'
           import os
+          cid = os.environ["CLIENT_ID"].strip()
+          print("client_id check:", cid.endswith(".apps.googleusercontent.com"), len(cid), cid[:12])
           from google.oauth2.credentials import Credentials
           from googleapiclient.discovery import build
-          c = Credentials(None, refresh_token=os.environ["DRIVE_REFRESH_TOKEN"], token_uri="https://oauth2.googleapis.com/token", client_id=os.environ["CLIENT_ID"], client_secret=os.environ["CLIENT_SECRET"])
+          c = Credentials(None, refresh_token=os.environ["DRIVE_REFRESH_TOKEN"].strip(), token_uri="https://oauth2.googleapis.com/token", client_id=os.environ["CLIENT_ID"].strip(), client_secret=os.environ["CLIENT_SECRET"].strip())
           d = build("drive", "v3", credentials=c, cache_discovery=False)
           f = d.files().list(q="name='upload_agent_main.py' and trashed=false", fields="files(id)").execute()["files"]
           open("agent.py", "wb").write(d.files().get_media(fileId=f[0]["id"]).execute())
